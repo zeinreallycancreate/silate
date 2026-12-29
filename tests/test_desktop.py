@@ -1,8 +1,10 @@
 import os
+from time import monotonic
 from uuid import uuid4
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import numpy as np
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 import silate.app as gui
@@ -10,6 +12,14 @@ from silate.config import Config, load
 from silate.instance import Instance
 from silate.pipeline import Session
 from silate.tracking import REFERENCE, Frame
+
+
+def wait_for(app, predicate):
+    deadline = monotonic() + 2
+    while not predicate() and monotonic() < deadline:
+        app.processEvents()
+        QTest.qWait(10)
+    return predicate()
 
 
 def test_window_switch_shortcuts_and_debug(monkeypatch, tmp_path):
@@ -67,13 +77,9 @@ def test_window_switch_shortcuts_and_debug(monkeypatch, tmp_path):
     instance.name = "silate-test-" + uuid4().hex
     assert instance.start(w)
     assert instance.send("toggle")
-    for _ in range(10):
-        app.processEvents()
-    assert w.session and w.session.continuous
+    assert wait_for(app, lambda: w.session and w.session.continuous)
     assert instance.send("cancel")
-    for _ in range(10):
-        app.processEvents()
-    assert w.session.cancel.is_set()
+    assert wait_for(app, lambda: w.session.cancel.is_set())
     w.handle(w.session, "done", None)
     instance.server.close()
     w.shutdown()
