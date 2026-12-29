@@ -23,26 +23,33 @@ def wait_for(app, predicate):
     return predicate()
 
 
-def test_instance_reads_single_byte_command():
+def test_instance_reads_command_when_socket_closes():
     class Socket:
         def __init__(self):
             self.chunks = iter((b"t",))
             self.closed = False
+            self.deleted = False
 
         def read(self, size):
             assert size == 1
             return next(self.chunks)
 
+        def bytesAvailable(self):
+            return int(not self.closed)
+
         def disconnectFromServer(self):
             self.closed = True
+
+        def deleteLater(self):
+            self.deleted = True
 
     events = []
     instance = Instance()
     instance.window = SimpleNamespace(trigger=events.append)
     socket = Socket()
 
-    instance.read(socket)
-    assert socket.closed and events == ["press", "release"]
+    instance.close(socket)
+    assert socket.closed and socket.deleted and events == ["press", "release"]
 
 
 def test_window_switch_shortcuts_and_debug(monkeypatch, tmp_path):

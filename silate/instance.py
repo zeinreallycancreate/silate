@@ -41,9 +41,14 @@ class Instance:
         while self.server.hasPendingConnections():
             socket = self.server.nextPendingConnection()
             socket.readyRead.connect(lambda client=socket: self.read(client))
-            socket.disconnected.connect(socket.deleteLater)
+            socket.disconnected.connect(lambda client=socket: self.close(client))
             if socket.bytesAvailable():
                 self.read(socket)
+
+    def close(self, socket):
+        if socket.bytesAvailable():
+            self.read(socket)
+        socket.deleteLater()
 
     def read(self, socket):
         command = bytes(socket.read(1))
