@@ -42,6 +42,8 @@ class Instance:
             socket = self.server.nextPendingConnection()
             socket.readyRead.connect(lambda client=socket: self.read(client))
             socket.disconnected.connect(lambda client=socket: self.close(client))
+            if not socket.bytesAvailable():
+                socket.waitForReadyRead(500)
             if socket.bytesAvailable():
                 self.read(socket)
 
