@@ -1,4 +1,5 @@
 import os
+from threading import Thread
 from time import monotonic
 from types import SimpleNamespace
 from uuid import uuid4
@@ -23,33 +24,36 @@ def wait_for(app, predicate):
     return predicate()
 
 
-def test_instance_reads_command_when_socket_closes():
+def send_in_background(app, instance, command):
+    result = []
+    thread = Thread(target=lambda: result.append(instance.send(command)), daemon=True)
+    thread.start()
+    assert wait_for(app, lambda: bool(result))
+    thread.join(timeout=1)
+    assert not thread.is_alive()
+    return result[0]
+
+
+def test_instance_reads_toggle_command():
     class Socket:
         def __init__(self):
-            self.chunks = iter((b"t",))
+            self.command = b"toggle"
             self.closed = False
-            self.deleted = False
 
         def read(self, size):
-            assert size == 1
-            return next(self.chunks)
-
-        def bytesAvailable(self):
-            return int(not self.closed)
+            assert size == 16
+            return self.command
 
         def disconnectFromServer(self):
             self.closed = True
-
-        def deleteLater(self):
-            self.deleted = True
 
     events = []
     instance = Instance()
     instance.window = SimpleNamespace(trigger=events.append)
     socket = Socket()
 
-    instance.close(socket)
-    assert socket.closed and socket.deleted and events == ["press", "release"]
+    instance.read(socket)
+    assert socket.closed and events == ["press", "release"]
 
 
 def test_window_switch_shortcuts_and_debug(monkeypatch, tmp_path):
@@ -108,12 +112,12 @@ def test_window_switch_shortcuts_and_debug(monkeypatch, tmp_path):
     assert instance.start(w)
     connections = []
     instance.server.newConnection.connect(lambda: connections.append(True))
-    assert instance.send("toggle")
+    assert send_in_background(app, instance, "toggle")
     assert wait_for(app, lambda: w.session and w.session.continuous), (
         f"ready={w.ready}, connections={len(connections)}, "
         f"pending={instance.server.hasPendingConnections()}, events={w.events.toPlainText()}"
     )
-    assert instance.send("cancel")
+    assert send_in_background(app, instance, "cancel")
     assert wait_for(app, lambda: w.session.cancel.is_set())
     w.handle(w.session, "done", None)
     instance.server.close()

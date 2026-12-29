@@ -6,8 +6,6 @@ from pathlib import Path
 
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 
-COMMANDS = {"show": b"s", "toggle": b"t", "cancel": b"c"}
-
 
 class Instance:
     def __init__(self):
@@ -21,10 +19,8 @@ class Instance:
         socket.connectToServer(self.name)
         if not socket.waitForConnected(400):
             return False
-        payload = COMMANDS[command]
-        if socket.write(payload) != len(payload) or not socket.waitForBytesWritten(500):
-            socket.abort()
-            return False
+        socket.write(command.encode("ascii"))
+        socket.waitForBytesWritten(500)
         socket.disconnectFromServer()
         return True
 
@@ -43,24 +39,17 @@ class Instance:
         while self.server.hasPendingConnections():
             socket = self.server.nextPendingConnection()
             socket.readyRead.connect(lambda client=socket: self.read(client))
-            socket.disconnected.connect(lambda client=socket: self.close(client))
-            if not socket.bytesAvailable():
-                socket.waitForReadyRead(500)
+            socket.disconnected.connect(socket.deleteLater)
             if socket.bytesAvailable():
                 self.read(socket)
 
-    def close(self, socket):
-        if socket.bytesAvailable():
-            self.read(socket)
-        socket.deleteLater()
-
     def read(self, socket):
-        command = bytes(socket.read(1))
+        command = bytes(socket.read(16))
         socket.disconnectFromServer()
-        if command == COMMANDS["show"]:
+        if command == b"show":
             self.window.reveal()
-        elif command == COMMANDS["toggle"]:
+        elif command == b"toggle":
             self.window.trigger("press")
             self.window.trigger("release")
-        elif command == COMMANDS["cancel"]:
+        elif command == b"cancel":
             self.window.abort()
