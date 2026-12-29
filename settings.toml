@@ -1,0 +1,19 @@
+# Silate reads this file at launch. The studio switch also works while running.
+[internal]
+studio = false
+
+[capture]
+camera = 0
+camera_width = 1280 # 640, 1280 or 1920. Prefer 25+ fps.
+sensitivity = 1.0 # 0.6–1.8. Raise for subtle mouthing, lower for false triggers.
+hotkey = "F8" # F1–F12 or "off". Tap to toggle or hold to dictate.
+pause_seconds = 0.85
+auto_paste = true # Shortcut and tray sessions only.
+
+[recognition]
+beam = 30
+# second_pass = true # Set to false for faster final decoding.
+correct_light = true # Adjust low contrast and exposure across each phrase.
+device = "auto" # auto, cpu or cuda (requires a CUDA build of torch)
+words = [] # e.g. ["Silate", "Ada Lovelace"]
+ollama = "" # optional installed local model name, e.g. "qwen3.5:4b"

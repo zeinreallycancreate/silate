@@ -1,0 +1,39 @@
+[project]
+name = "silate"
+version = "0.3.0"
+description = "Local visual dictation and mouth tracking studio"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "mediapipe==0.10.32",
+    "numpy>=2.1,<2.4",
+    "opencv-contrib-python==5.1.0.95",
+    "pyside6-essentials==6.10.3",
+    "dbus-next==0.2.3; sys_platform == 'linux'",
+    "python-xlib==0.33; sys_platform == 'linux'",
+    "six==1.17.0",
+    "torch==2.9.1+cpu",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.12"]
+
+[tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'", "sys_platform == 'win32' and platform_machine == 'AMD64'"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.ruff]
+extend-exclude = ["engine"]
+line-length = 104
+
+[tool.ruff.lint]
+select = ["E4","E7","E9","F","I","B"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
