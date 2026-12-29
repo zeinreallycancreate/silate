@@ -6,6 +6,8 @@ from pathlib import Path
 
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 
+COMMANDS = {"show": b"s", "toggle": b"t", "cancel": b"c"}
+
 
 class Instance:
     def __init__(self):
@@ -13,14 +15,13 @@ class Instance:
         self.name = "silate-" + key
         self.server = QLocalServer()
         self.server.setSocketOptions(QLocalServer.UserAccessOption)
-        self.pending = {}
 
     def send(self, command):
         socket = QLocalSocket()
         socket.connectToServer(self.name)
         if not socket.waitForConnected(400):
             return False
-        socket.write(command.encode("ascii"))
+        socket.write(COMMANDS[command])
         socket.waitForBytesWritten(500)
         socket.disconnectFromServer()
         return True
@@ -40,29 +41,17 @@ class Instance:
         while self.server.hasPendingConnections():
             socket = self.server.nextPendingConnection()
             socket.readyRead.connect(lambda client=socket: self.read(client))
-            socket.disconnected.connect(lambda client=socket: self.close(client))
+            socket.disconnected.connect(socket.deleteLater)
             if socket.bytesAvailable():
                 self.read(socket)
 
-    def close(self, socket):
-        self.pending.pop(socket, None)
-        socket.deleteLater()
-
     def read(self, socket):
-        command = self.pending.get(socket, b"") + bytes(socket.readAll())
-        commands = (b"show", b"toggle", b"cancel")
-        if command not in commands:
-            if any(candidate.startswith(command) for candidate in commands):
-                self.pending[socket] = command
-                return
-            socket.disconnectFromServer()
-            return
-        self.pending.pop(socket, None)
+        command = bytes(socket.read(1))
         socket.disconnectFromServer()
-        if command == b"show":
+        if command == COMMANDS["show"]:
             self.window.reveal()
-        elif command == b"toggle":
+        elif command == COMMANDS["toggle"]:
             self.window.trigger("press")
             self.window.trigger("release")
-        elif command == b"cancel":
+        elif command == COMMANDS["cancel"]:
             self.window.abort()

@@ -23,13 +23,14 @@ def wait_for(app, predicate):
     return predicate()
 
 
-def test_instance_reads_fragmented_command():
+def test_instance_reads_single_byte_command():
     class Socket:
         def __init__(self):
-            self.chunks = iter((b"tog", b"gle"))
+            self.chunks = iter((b"t",))
             self.closed = False
 
-        def readAll(self):
+        def read(self, size):
+            assert size == 1
             return next(self.chunks)
 
         def disconnectFromServer(self):
@@ -40,8 +41,6 @@ def test_instance_reads_fragmented_command():
     instance.window = SimpleNamespace(trigger=events.append)
     socket = Socket()
 
-    instance.read(socket)
-    assert not socket.closed and not events
     instance.read(socket)
     assert socket.closed and events == ["press", "release"]
 
