@@ -99,8 +99,13 @@ def test_window_switch_shortcuts_and_debug(monkeypatch, tmp_path):
     instance = Instance()
     instance.name = "silate-test-" + uuid4().hex
     assert instance.start(w)
+    connections = []
+    instance.server.newConnection.connect(lambda: connections.append(True))
     assert instance.send("toggle")
-    assert wait_for(app, lambda: w.session and w.session.continuous)
+    assert wait_for(app, lambda: w.session and w.session.continuous), (
+        f"ready={w.ready}, connections={len(connections)}, "
+        f"pending={instance.server.hasPendingConnections()}, events={w.events.toPlainText()}"
+    )
     assert instance.send("cancel")
     assert wait_for(app, lambda: w.session.cancel.is_set())
     w.handle(w.session, "done", None)
