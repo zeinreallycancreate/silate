@@ -1,6 +1,6 @@
 # Silate
 
-Local, camera-only English dictation for Linux and Windows. Silate pairs the [SuperLips](https://github.com/texjer/superlips) recognition engine with a Qt desktop app, MediaPipe tracking, a detachable mouth view and a hidden inspection window.
+Local, camera-only English dictation for Linux and Windows.
 
 This is an experimental prototype for private study and non-commercial research. It can generate convincing mistakes. Review important text before sending it. See [third-party terms](THIRD_PARTY.md).
 
