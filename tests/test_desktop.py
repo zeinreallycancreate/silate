@@ -1,5 +1,6 @@
 import os
 from time import monotonic
+from types import SimpleNamespace
 from uuid import uuid4
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -20,6 +21,29 @@ def wait_for(app, predicate):
         app.processEvents()
         QTest.qWait(10)
     return predicate()
+
+
+def test_instance_reads_fragmented_command():
+    class Socket:
+        def __init__(self):
+            self.chunks = iter((b"tog", b"gle"))
+            self.closed = False
+
+        def readAll(self):
+            return next(self.chunks)
+
+        def disconnectFromServer(self):
+            self.closed = True
+
+    events = []
+    instance = Instance()
+    instance.window = SimpleNamespace(trigger=events.append)
+    socket = Socket()
+
+    instance.read(socket)
+    assert not socket.closed and not events
+    instance.read(socket)
+    assert socket.closed and events == ["press", "release"]
 
 
 def test_window_switch_shortcuts_and_debug(monkeypatch, tmp_path):
