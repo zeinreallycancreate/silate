@@ -21,8 +21,10 @@ class Instance:
         socket.connectToServer(self.name)
         if not socket.waitForConnected(400):
             return False
-        socket.write(COMMANDS[command])
-        socket.waitForBytesWritten(500)
+        payload = COMMANDS[command]
+        if socket.write(payload) != len(payload) or not socket.waitForBytesWritten(500):
+            socket.abort()
+            return False
         socket.disconnectFromServer()
         return True
 
